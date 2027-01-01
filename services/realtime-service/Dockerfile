@@ -2,7 +2,7 @@ FROM node:22-alpine AS build
 RUN corepack enable && corepack prepare pnpm@12.31.0 --activate
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
 RUN pnpm exec tsc
 
