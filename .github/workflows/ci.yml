@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   detect-changes:
@@ -31,8 +32,7 @@ jobs:
 
   clinical-ci:
     needs: detect-changes
-    if: needs.detect-changes.outputs.clinical == 'true'
-    runs-on: ubuntu-latest
+    if: needs.detect-changes.outputs.clinical == 'true' || github.event_name == 'workflow_dispatch'    runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:16-alpine
@@ -64,7 +64,7 @@ jobs:
 
   diagnostics-ci:
     needs: detect-changes
-    if: needs.detect-changes.outputs.diagnostics == 'true'
+    if: needs.detect-changes.outputs.diagnostics == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -81,7 +81,7 @@ jobs:
 
   realtime-ci:
     needs: detect-changes
-    if: needs.detect-changes.outputs.realtime == 'true'
+    if: needs.detect-changes.outputs.realtime == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -103,7 +103,7 @@ jobs:
 
   frontends-ci:
     needs: detect-changes
-    if: needs.detect-changes.outputs.frontends == 'true'
+    if: needs.detect-changes.outputs.frontends == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
