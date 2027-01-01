@@ -32,7 +32,8 @@ jobs:
 
   clinical-ci:
     needs: detect-changes
-    if: needs.detect-changes.outputs.clinical == 'true' || github.event_name == 'workflow_dispatch'    runs-on: ubuntu-latest
+    if: needs.detect-changes.outputs.clinical == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:16-alpine
