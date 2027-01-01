@@ -1,0 +1,29 @@
+# Environment & Secrets
+.env
+*.local.env
+
+# Java / Spring Boot
+target/
+*.jar
+*.class
+.mvn/wrapper/maven-wrapper.jar
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+
+# Node / React / Angular
+node_modules/
+dist/
+build/
+.angular/
+.cache/
+
+# IDEs & OS
+.vscode/
+.idea/
+.vs/
+Thumbs.db
+.DS_Store

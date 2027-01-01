@@ -1,0 +1,111 @@
+name: CareMesh CI & Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      clinical: ${{ steps.filter.outputs.clinical }}
+      diagnostics: ${{ steps.filter.outputs.diagnostics }}
+      realtime: ${{ steps.filter.outputs.realtime }}
+      frontends: ${{ steps.filter.outputs.frontends }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            clinical:
+              - 'services/clinical-service/**'
+            diagnostics:
+              - 'services/diagnostics-service/**'
+            realtime:
+              - 'services/realtime-service/**'
+            frontends:
+              - 'frontends/**'
+
+  clinical-ci:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.clinical == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+      - name: Build & Test (Spring Boot)
+        working-directory: services/clinical-service
+        run: mvn clean verify -DskipTests=false
+      - name: Build Docker Image
+        run: docker build -t caremesh/clinical-service:${{ github.sha }} services/clinical-service
+
+  diagnostics-ci:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.diagnostics == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build (.NET 8)
+        working-directory: services/diagnostics-service
+        run: dotnet build --configuration Release
+      - name: Build Docker Image
+        run: docker build -t caremesh/diagnostics-service:${{ github.sha }} services/diagnostics-service
+
+  realtime-ci:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.realtime == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: services/realtime-service/pnpm-lock.yaml
+      - name: Type-check & Build (Node.js)
+        working-directory: services/realtime-service
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec tsc --noEmit
+      - name: Build Docker Image
+        run: docker build -t caremesh/realtime-service:${{ github.sha }} services/realtime-service
+
+  frontends-ci:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.frontends == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build React Patient Portal
+        working-directory: frontends/patient-portal
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+      - name: Build Angular Admin Console
+        working-directory: frontends/admin-console
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
